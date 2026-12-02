@@ -8,6 +8,7 @@ import { crearClienteServicio } from '../servicios/clienteServicio.js';
 import { crearRepartidorServicio } from '../servicios/repartidorServicio.js';
 import { crearPedidoServicio } from '../servicios/pedidoServicio.js';
 import { crearReporteServicio } from '../servicios/reporteServicio.js';
+import { crearNotificacionServicio, configuracionCorreoDesdeEntorno } from '../servicios/notificacionServicio.js';
 import { crearClienteControlador } from '../controladores/clienteControlador.js';
 import { crearRepartidorControlador } from '../controladores/repartidorControlador.js';
 import { crearPedidoControlador } from '../controladores/pedidoControlador.js';
@@ -16,7 +17,8 @@ import { manejadorErrores, rutaNoEncontrada } from '../errores/manejadorErrores.
 
 const clienteServicio = crearClienteServicio({ Cliente, Pedido });
 const repartidorServicio = crearRepartidorServicio({ Repartidor, Pedido });
-const pedidoServicio = crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio);
+const notificacionServicio = crearNotificacionServicio(configuracionCorreoDesdeEntorno());
+const pedidoServicio = crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio, notificacionServicio);
 const reporteServicio = crearReporteServicio({ pedidoServicio, clienteServicio, repartidorServicio });
 
 const clienteControlador = crearClienteControlador(clienteServicio);
