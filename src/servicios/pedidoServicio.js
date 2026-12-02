@@ -8,7 +8,7 @@ const TRANSICIONES = {
   CANCELADO: [],
 };
 
-export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio) {
+export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio, notificacionServicio) {
   const buscar = async (id) => {
     const pedido = await Pedido.findById(id).lean();
     if (!pedido) throw new ErrorNoEncontrado(`No existe el pedido con id ${id}`);
@@ -28,7 +28,9 @@ export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServi
       const pedido = await Pedido.create({
         _id: await siguienteId('pedidos'), clienteId, descripcion, direccionEntrega: cliente.direccion,
       });
-      return poblar(Pedido.findById(pedido._id));
+      const creado = await poblar(Pedido.findById(pedido._id));
+      notificacionServicio.pedidoCreado(cliente, creado);
+      return creado;
     },
 
     async actualizar(id, cambios) {
@@ -62,10 +64,16 @@ export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServi
       }
 
       await Pedido.findByIdAndUpdate(id, cambios, { runValidators: true });
-      return poblar(Pedido.findById(id));
+      const actualizado = await poblar(Pedido.findById(id));
+      if (cambiaEstado) {
+        const cliente = await clienteServicio.obtener(pedido.clienteId);
+        const repartidor = repartidorNuevo ? await repartidorServicio.obtener(repartidorNuevo) : null;
+        notificacionServicio.estadoCambiado(cliente, actualizado, repartidor);
+      }
+      return actualizado;
     },
 
-        async eliminar(id) {
+    async eliminar(id) {
       const pedido = await buscar(id);
       if (pedido.estado === 'EN_CAMINO' || pedido.estado === 'ENTREGADO') {
         throw new ErrorConflicto(`No se puede eliminar un pedido ${pedido.estado}. Cancélalo si aún va en camino`);
