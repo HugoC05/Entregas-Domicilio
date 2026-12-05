@@ -3,7 +3,7 @@ import nodemailer from 'nodemailer';
 const MENSAJES = {
   EN_CAMINO: (pedido, repartidor) => ({
     asunto: `Tu pedido #${pedido._id} va en camino`,
-    cuerpo: `Tu pedido #${pedido._id} ya salió a reparto${repartidor ? ` con ${repartidor.nombre} (${repartidor.vehiculo})` : ''}.\nLo entregaremos en: ${pedido.direccionEntrega}.`,
+    cuerpo: `Tu pedido con la orden #${pedido._id} ya salió a reparto${repartidor ? ` con ${repartidor.nombre} (${repartidor.vehiculo})` : ''}.\nLo entregaremos en: ${pedido.direccionEntrega}.`,
   }),
   ENTREGADO: (pedido) => ({
     asunto: `Tu pedido #${pedido._id} fue entregado`,
