@@ -28,9 +28,12 @@ export const idDesdeEntrada = (valor) => entero(valor, 'id');
 
 export function pedidoCrearDesdeEntrada(body) {
   const b = objeto(body);
+  const productoId = b.productoId === undefined || b.productoId === null ? null : entero(b.productoId, 'productoId');
   return {
     clienteId: entero(b.clienteId, 'clienteId'),
-    descripcion: texto(b.descripcion, 'descripcion', 255),
+    productoId,
+    descripcion: productoId && !b.descripcion ? null : texto(b.descripcion, 'descripcion', 255),
+    repartidorId: b.repartidorId === undefined || b.repartidorId === null ? null : entero(b.repartidorId, 'repartidorId'),
   };
 }
 
@@ -46,13 +49,14 @@ export function pedidoActualizarDesdeEntrada(body) {
   if (Object.keys(dto).length === 0) throw new ErrorValidacion('No se envió ningún campo para actualizar');
   return dto;
 }
-
 export const pedidoSalida = (p) => ({
   id: p._id,
   clienteId: p.clienteId?._id ?? p.clienteId,
   clienteNombre: p.clienteId?.nombre,
   repartidorId: p.repartidorId?._id ?? null,
   repartidorNombre: p.repartidorId?.nombre ?? null,
+  productoId: p.productoId?._id ?? p.productoId ?? null,
+  productoNombre: p.productoId?.nombre ?? null,
   descripcion: p.descripcion,
   direccionEntrega: p.direccionEntrega,
   estado: p.estado,
