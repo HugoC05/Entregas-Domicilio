@@ -30,10 +30,11 @@ function armarPdf({ pedido, cliente, repartidor, imagenPedido, imagenCliente, im
     doc.on('error', reject);
 
     doc.fontSize(20).fillColor('black').text(`Reporte del pedido #${pedido._id}`);
-    doc.fontSize(10).fillColor('gray').text(`Generado el ${new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' })}`);
+    doc.fontSize(10).fillColor('gray').text(`Generado el ${new Date().toLocaleString('es-MX')}`);
     doc.fillColor('black');
 
     seccion(doc, 'Pedido', [
+      ...(pedido.productoId?.nombre ? [`Producto: ${pedido.productoId.nombre}`] : []),
       `Descripción: ${pedido.descripcion}`,
       `Dirección de entrega: ${pedido.direccionEntrega}`,
       `Estado: ${pedido.estado}`,
