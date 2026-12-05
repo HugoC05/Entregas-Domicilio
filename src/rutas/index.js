@@ -20,6 +20,7 @@ const repartidorServicio = crearRepartidorServicio({ Repartidor, Pedido });
 const notificacionServicio = crearNotificacionServicio(configuracionCorreoDesdeEntorno());
 const pedidoServicio = crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio, notificacionServicio);
 const reporteServicio = crearReporteServicio({ pedidoServicio, clienteServicio, repartidorServicio });
+notificacionServicio.usarReporte(reporteServicio.pedidoPdf);
 
 const clienteControlador = crearClienteControlador(clienteServicio);
 const repartidorControlador = crearRepartidorControlador(repartidorServicio);
