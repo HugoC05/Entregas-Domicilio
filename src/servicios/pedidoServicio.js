@@ -8,13 +8,13 @@ const TRANSICIONES = {
   CANCELADO: [],
 };
 
-export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio, notificacionServicio) {
+export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServicio, notificacionServicio, productoServicio) {
   const buscar = async (id) => {
     const pedido = await Pedido.findById(id).lean();
     if (!pedido) throw new ErrorNoEncontrado(`No existe el pedido con id ${id}`);
     return pedido;
   };
-  const poblar = (consulta) => consulta.populate('clienteId', 'nombre').populate('repartidorId', 'nombre').lean();
+  const poblar = (consulta) => consulta.populate('clienteId', 'nombre').populate('repartidorId', 'nombre').populate('productoId', 'nombre').lean();
 
   return {
     listar: () => poblar(Pedido.find().sort({ _id: 1 })),
@@ -23,10 +23,23 @@ export function crearPedidoServicio({ Pedido }, clienteServicio, repartidorServi
       return poblar(Pedido.findById(id));
     },
 
-    async crear({ clienteId, descripcion }) {
+    async crear({ clienteId, descripcion, repartidorId, productoId }) {
       const cliente = await clienteServicio.obtener(clienteId);
+      if (repartidorId) await repartidorServicio.obtener(repartidorId);
+      let producto = null;
+      let imagen = null;
+      if (productoId) {
+        producto = await productoServicio.obtener(productoId);
+        if (producto.imagenTipo) imagen = await productoServicio.obtenerImagen(productoId);
+      }
       const pedido = await Pedido.create({
-        _id: await siguienteId('pedidos'), clienteId, descripcion, direccionEntrega: cliente.direccion,
+        _id: await siguienteId('pedidos'),
+        clienteId,
+        repartidorId,
+        productoId,
+        descripcion: descripcion ?? producto.nombre,
+        direccionEntrega: cliente.direccion,
+        ...(imagen && { imagenDatos: imagen.datos, imagenTipo: imagen.tipo }),
       });
       const creado = await poblar(Pedido.findById(pedido._id));
       notificacionServicio.pedidoCreado(cliente, creado);
