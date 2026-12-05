@@ -88,7 +88,7 @@ export function crearNotificacionServicio({ transporter, remitente }) {
     pedidoCreado: (cliente, pedido) => enviar(
       cliente.correo,
       `Recibimos tu pedido #${pedido._id}`,
-      `Hola ${cliente.nombre},\n\nRecibimos tu pedido #${pedido._id}: ${pedido.descripcion}.\nLo entregaremos en: ${pedido.direccionEntrega}.\n\nTe avisaremos cuando cambie de estado.`,
+      `Hola ${cliente.nombre},\n\nRecibimos tu pedido con la orden#${pedido._id}: ${pedido.descripcion}.\nLo entregaremos en: ${pedido.direccionEntrega}.\n\nTe avisaremos cuando cambie de estado.`,
       pedido._id,
     ),
     estadoCambiado: async (cliente, pedido, repartidor) => {
