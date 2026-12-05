@@ -15,8 +15,31 @@ const MENSAJES = {
   }),
 };
 
+function separarRemitente(texto) {
+  const partes = /^\s*(.*?)\s*<(.+)>\s*$/.exec(texto);
+  return partes ? { name: partes[1].replace(/^"|"$/g, '') || undefined, email: partes[2] } : { email: texto.trim() };
+}
+
+function crearTransporteBrevo(llave, url) {
+  return {
+    sendMail: async ({ from, to, subject, text, attachments }) => {
+      const respuesta = await fetch(url, {
+        method: 'POST',
+        headers: { 'api-key': llave, 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ sender: separarRemitente(from), to: [{ email: to }], subject, textContent: text,
+          ...(attachments?.length && { attachment: attachments.map((a) => ({ name: a.filename, content: a.content.toString('base64') })) }) }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!respuesta.ok) throw new Error(`Brevo respondió ${respuesta.status}: ${await respuesta.text()}`);
+    },
+  };
+}
+
 export function configuracionCorreoDesdeEntorno() {
   const remitente = process.env.MAIL_FROM || 'Entregas a Domicilio <no-responder@entregas.com>';
+  if (process.env.BREVO_API_KEY) {
+    return { transporter: crearTransporteBrevo(process.env.BREVO_API_KEY, process.env.BREVO_API_URL || 'https://api.brevo.com/v3/smtp/email'), remitente };
+  }
   if (!process.env.SMTP_HOST) return { transporter: null, remitente };
   const puerto = Number(process.env.SMTP_PORT || 2525);
   const transporter = nodemailer.createTransport({
@@ -32,13 +55,26 @@ export function configuracionCorreoDesdeEntorno() {
 }
 
 export function crearNotificacionServicio({ transporter, remitente }) {
-  const enviar = async (para, asunto, texto) => {
+  let generarReporte = null;
+
+  const adjuntos = async (pedidoId) => {
+    if (!generarReporte) return [];
+    try {
+      return [{ filename: `pedido-${pedidoId}.pdf`, content: await generarReporte(pedidoId), contentType: 'application/pdf' }];
+    } catch (error) {
+      console.error(`No se pudo generar el PDF del pedido ${pedidoId}:`, error.message);
+      return [];
+    }
+  };
+
+  const enviar = async (para, asunto, texto, pedidoId) => {
     if (!transporter) {
       console.log(`Correo no configurado: no se envió "${asunto}" a ${para}`);
       return false;
     }
     try {
-      await transporter.sendMail({ from: remitente, to: para, subject: asunto, text: texto });
+      const attachments = await adjuntos(pedidoId);
+      await transporter.sendMail({ from: remitente, to: para, subject: asunto, text: texto, attachments });
       console.log(`Correo enviado a ${para}: ${asunto}`);
       return true;
     } catch (error) {
@@ -48,16 +84,18 @@ export function crearNotificacionServicio({ transporter, remitente }) {
   };
 
   return {
+    usarReporte: (funcion) => { generarReporte = funcion; },
     pedidoCreado: (cliente, pedido) => enviar(
       cliente.correo,
       `Recibimos tu pedido #${pedido._id}`,
       `Hola ${cliente.nombre},\n\nRecibimos tu pedido #${pedido._id}: ${pedido.descripcion}.\nLo entregaremos en: ${pedido.direccionEntrega}.\n\nTe avisaremos cuando cambie de estado.`,
+      pedido._id,
     ),
     estadoCambiado: async (cliente, pedido, repartidor) => {
       const armar = MENSAJES[pedido.estado];
       if (!armar) return false;
       const { asunto, cuerpo } = armar(pedido, repartidor);
-      return enviar(cliente.correo, asunto, `Hola ${cliente.nombre},\n\n${cuerpo}`);
+      return enviar(cliente.correo, asunto, `Hola ${cliente.nombre},\n\n${cuerpo}`, pedido._id);
     },
   };
 }
