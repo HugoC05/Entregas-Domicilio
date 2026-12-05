@@ -7,11 +7,11 @@ const MENSAJES = {
   }),
   ENTREGADO: (pedido) => ({
     asunto: `Tu pedido #${pedido._id} fue entregado`,
-    cuerpo: `Tu pedido #${pedido._id} (${pedido.descripcion}) fue entregado. ¡Gracias por tu compra!`,
+    cuerpo: `Tu pedido con la orden#${pedido._id} (${pedido.descripcion}) fue entregado. ¡Gracias por tu compra!`,
   }),
   CANCELADO: (pedido) => ({
     asunto: `Tu pedido #${pedido._id} fue cancelado`,
-    cuerpo: `Tu pedido #${pedido._id} (${pedido.descripcion}) fue cancelado.`,
+    cuerpo: `Tu pedido con la orden#${pedido._id} (${pedido.descripcion}) fue cancelado.`,
   }),
 };
 
